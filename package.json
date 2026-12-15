@@ -1,0 +1,8 @@
+{
+  "name": "ngulik_api",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test tests/swagger.test.js",
+    "start": "nodemon index.js"
+  },
