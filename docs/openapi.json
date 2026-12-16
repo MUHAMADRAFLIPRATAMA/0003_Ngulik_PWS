@@ -1,0 +1,118 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Ngulik - Marketplace Jasa IT Mahasiswa",
+    "version": "1.0.0",
+    "description": "REST API marketplace jasa IT yang dikerjakan mahasiswa. Register dan login terlebih dahulu, lalu masukkan token pada tombol Authorize untuk endpoint yang diproteksi."
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "Server aktif (localhost atau Vercel)"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Authentication",
+      "description": "Registrasi, login, refresh token, dan logout"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "RegisterRequest": {
+        "type": "object",
+        "properties": {
+          "nama": {
+            "type": "string",
+            "example": "Budi Santoso"
+          },
+          "email": {
+            "type": "string",
+            "example": "budi@example.com",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "example": "Rahasia123!",
+            "format": "password",
+            "writeOnly": true,
+            "minLength": 8
+          },
+          "role": {
+            "type": "string",
+            "enum": ["klien", "penyedia"],
+            "example": "klien"
+          }
+        },
+        "required": ["nama", "email", "password", "role"]
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "budi@example.com",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "example": "Rahasia123!",
+            "format": "password",
+            "writeOnly": true
+          }
+        },
+        "required": ["email", "password"]
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "nama": {
+            "type": "string",
+            "example": "Budi Santoso"
+          },
+          "email": {
+            "type": "string",
+            "example": "budi@example.com",
+            "format": "email"
+          },
+          "role": {
+            "type": "string",
+            "enum": ["klien", "penyedia"],
+            "example": "klien"
+          }
+        }
+      },
+      "AuthResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Login berhasil."
+          },
+          "token": {
+            "type": "string",
+            "description": "Access token JWT, dimasukkan pada tombol Authorize (tanpa awalan 'Bearer ').",
+            "example": "eyJhbGciOiJIUzI1NiIs..."
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        }
+      },
+      "RegisterResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Registrasi berhasil."
