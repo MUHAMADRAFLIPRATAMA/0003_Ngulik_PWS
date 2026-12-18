@@ -6,3 +6,11 @@
     "test": "node --test tests/swagger.test.js",
     "start": "nodemon index.js"
   },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "Ngulik - REST API marketplace jasa IT oleh mahasiswa",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^17.4.2",
