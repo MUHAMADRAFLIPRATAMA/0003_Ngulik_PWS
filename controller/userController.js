@@ -52,3 +52,58 @@ async function register(req, res) {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
+
+    const user = await User.create({
+        nama: String(nama).trim(),
+        email: normalizedEmail,
+        password: hashedPassword,
+        role
+    });
+
+    return res.status(201).json({
+        message: "Registrasi berhasil.",
+        data: userResponse(user)
+    });
+}
+
+async function login(req, res) {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+        throw new ApiError(400, "Email dan password wajib diisi.");
+    }
+
+    const user = await User.findOne({
+        where: { email: normalizeEmail(email) }
+    });
+
+    // Pesan yang sama untuk email tidak ditemukan dan password salah,
+    // agar tidak bocor informasi akun mana yang terdaftar.
+    if (!user) {
+        throw new ApiError(401, "Email atau password salah.");
+    }
+
+    const validPassword = await bcrypt.compare(password, user.password);
+
+    if (!validPassword) {
+        throw new ApiError(401, "Email atau password salah.");
+    }
+
+    // Identitas dan role diambil dari database, bukan dari body request.
+    const token = jwt.sign(
+        { id: user.id, role: user.role },
+        process.env.JWT_SECRET,
+        { expiresIn: process.env.JWT_EXPIRES || "15m" }
+    );
+
+    return res.status(200).json({
+        message: "Login berhasil.",
+        token,
+        user: userResponse(user)
+    });
+}
+
+module.exports = {
+    register,
+    login
+};
