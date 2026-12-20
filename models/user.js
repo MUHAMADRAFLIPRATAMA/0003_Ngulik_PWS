@@ -20,3 +20,26 @@ module.exports = (sequelize, DataTypes) => {
         password: {
             type: DataTypes.STRING,
             allowNull: false
+        },
+        role: {
+            type: DataTypes.STRING,
+            allowNull: false,
+            validate: {
+                isIn: [["klien", "penyedia"]]
+            }
+        }
+    }, {
+        tableName: "users",
+        timestamps: true
+    });
+
+    // Password (beserta hash-nya) tidak boleh muncul di response mana pun,
+    // bahkan jika seluruh instance user dikirim langsung ke client.
+    User.prototype.toJSON = function () {
+        const values = { ...this.get() };
+        delete values.password;
+        return values;
+    };
+
+    return User;
+};
