@@ -33,3 +33,21 @@ app.use(async (req, res, next) => {
             message: "Database initialization failed."
         });
     }
+});
+
+app.use("/api", require("./routes/api"));
+
+// Error handler terpusat ditempatkan setelah semua route.
+app.use(require("./middleware/errorHandler"));
+
+// Jalankan server ketika index.js dieksekusi langsung di komputer lokal.
+// Vercel tetap dapat mengimpor app tanpa membuka port tambahan.
+if (require.main === module && !process.env.VERCEL) {
+    const port = process.env.PORT || 3000;
+    app.listen(port, () => {
+        console.log(`Server running at http://localhost:${port}`);
+        console.log(`Swagger UI: http://localhost:${port}/api-docs`);
+    });
+}
+
+module.exports = app;
