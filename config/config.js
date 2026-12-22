@@ -14,3 +14,12 @@ const production = {
   dialect: "postgres",
   dialectOptions: {
     ssl: {
+      rejectUnauthorized: false
+    }
+  }
+};
+
+module.exports = {
+  development,
+  production
+};
