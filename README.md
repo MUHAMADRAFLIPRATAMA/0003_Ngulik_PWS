@@ -39,3 +39,24 @@ index.js, .sequelizerc, .env.example, .gitignore, vercel.json, README.md
 - Order hanya bisa `selesai` jika memiliki minimal satu milestone dan semuanya sudah `disetujui`.
 - Data yang sudah memiliki turunan (misal order punya milestone) tidak boleh dihapus sembarangan — API akan mengembalikan `409 Conflict`.
 
+## Catatan Progres
+
+### Tahap 1 — Setup proyek dan koneksi database ✅
+
+- Inisialisasi project Express 5 + Sequelize 6 dengan dependensi: `bcrypt`, `cors`, `dotenv`, `jsonwebtoken`, `pg`, `sequelize`.
+- Konfigurasi database untuk development (`DB_*` variables) dan production (`POSTGRES_URL` dengan SSL untuk Supabase).
+- `models/index.js` auto-load semua model dari folder `models/` dan menjalankan relasi `associate`.
+- `config/db.js` menggunakan `sync({ alter: true })` hanya di development; di production hanya `sync()` tanpa alter.
+- `index.js` memasang Swagger UI sebelum middleware koneksi database, hanya `listen` saat lokal, dan mengekspor `app` untuk Vercel.
+- Swagger UI tersedia di `/api-docs` (aset dari CDN), spesifikasi di `/openapi.json`, server relatif `/api`.
+- File konfigurasi: `.env.example` (tanpa credential asli), `.gitignore`, `.sequelizerc`, `vercel.json`.
+
+### Tahap 2 — Model User, register, dan login ✅
+
+- Model `User` (nama, email unik, password, role `klien`/`penyedia`) dengan `toJSON` yang menghapus password agar hash tidak pernah muncul di response.
+- `POST /api/register`: validasi input (field wajib, format email, password minimal 8 karakter, whitelist role), hash password dengan bcrypt, email duplikat → `409`.
+- `POST /api/login`: verifikasi bcrypt, access token JWT berisi `id` dan `role` dari database (bukan dari body), pesan error sama untuk email salah maupun password salah.
+- `middleware/errorHandler.js`: error handler terpusat — error operasional (`ApiError`) menghasilkan status code yang tepat, error 500 tidak membocorkan `err.message` mentah, constraint unik → `409`.
+- OpenAPI diperbarui untuk endpoint `/register` dan `/login`.
+
+> Tahap berikutnya: Refresh token, logout, dan middleware role.
