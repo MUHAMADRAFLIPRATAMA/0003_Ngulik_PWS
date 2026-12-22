@@ -14,3 +14,11 @@ async function connectDatabase() {
             await db.sequelize.sync({ alter: true });
             console.log('Database synchronized (development: alter diizinkan)');
         }
+
+    } catch (err) {
+        console.error('Database connection failed:', err.message);
+        throw err;
+    }
+}
+
+module.exports = connectDatabase;
