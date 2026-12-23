@@ -112,11 +112,31 @@ test('Root, OpenAPI, auth, rotasi refresh token, logout, dan role bekerja tanpa 
         assert.equal(spec.servers[0].url, '/api');
         assert.deepEqual(
             Object.keys(spec.paths).sort(),
-            ['/', '/login', '/logout', '/register', '/refresh'].sort()
+            [
+                '/', '/login', '/logout', '/register', '/refresh',
+                '/services', '/services/{id}',
+                '/portfolios', '/portfolios/{id}',
+                '/orders', '/orders/{id}',
+                '/milestones', '/milestones/{id}',
+                '/reviews', '/reviews/{id}'
+            ].sort()
         );
         // Root harus tetap menggunakan server root, bukan /api/.
         assert.equal(spec.paths['/'].get.servers[0].url, '/');
         assert.equal(databaseCalls, 0);
+
+        const apiRouter = require('../routes/api');
+        const actualOperations = apiRouter.stack
+            .filter((layer) => layer.route)
+            .flatMap((layer) => Object.keys(layer.route.methods).map((method) => (
+                `${method.toUpperCase()} ${layer.route.path.replace(/:(\w+)/g, '{$1}')}`
+            )));
+        const documentedOperations = Object.entries(spec.paths)
+            .filter(([path]) => path !== '/')
+            .flatMap(([path, operations]) => Object.keys(operations).map((method) => (
+                `${method.toUpperCase()} ${path}`
+            )));
+        assert.deepEqual(documentedOperations.sort(), actualOperations.sort());
 
         const verifyRefs = (value) => {
             if (!value || typeof value !== 'object') return;

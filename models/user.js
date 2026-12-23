@@ -47,6 +47,18 @@ module.exports = (sequelize, DataTypes) => {
             as: "refreshTokens",
             onDelete: "CASCADE"
         });
+        User.hasMany(models.Service, {
+            foreignKey: "penyedia_id",
+            as: "services"
+        });
+        User.hasMany(models.Portfolio, {
+            foreignKey: "penyedia_id",
+            as: "portfolios"
+        });
+        User.hasMany(models.Order, {
+            foreignKey: "klien_id",
+            as: "clientOrders"
+        });
     };
 
     return User;

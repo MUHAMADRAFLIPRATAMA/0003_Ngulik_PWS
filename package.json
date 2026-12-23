@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "test": "node --test tests/swagger.test.js",
+    "test": "node --test tests/swagger.test.js tests/cruds.test.js",
     "start": "nodemon index.js"
   },
   "keywords": [],

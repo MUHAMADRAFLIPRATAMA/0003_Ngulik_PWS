@@ -71,4 +71,13 @@ index.js, .sequelizerc, .env.example, .gitignore, vercel.json, README.md
 - OpenAPI memuat `/refresh` dan `/logout`; operasi `GET /` tetap menggunakan override `servers` ke `/` agar tidak memanggil `/api/`.
 - Smoke test mencakup login, rotasi, replay token lama, token kedaluwarsa, logout, JWT, dan role middleware. Jalankan dengan `npm test`.
 
-> Tahap berikutnya: CRUDS Service.
+### Tahap 4–8 — Lima fitur CRUDS lengkap ✅
+
+- **Service**: model `penyedia_id`, `judul`, `kategori`, `deskripsi`, `harga`, dan `lama_hari`; GET publik dengan search judul, filter kategori/harga, dan pagination; POST/PUT/DELETE hanya untuk penyedia pemilik. Jasa yang sudah memiliki order tidak dapat dihapus (`409`).
+- **Portfolio**: CRUDS lengkap dengan search judul dan pagination; GET publik, sedangkan perubahan hanya untuk penyedia pemilik.
+- **Order**: klien membuat order dan harga disalin dari Service, bukan dari body; hanya klien dan penyedia terkait yang dapat melihat; search catatan, filter status, dan pagination tersedia. Transisi status divalidasi dan delete hanya saat `menunggu`.
+- **Milestone**: penyedia pemilik order mengelola dan mengajukan milestone; klien menyetujui atau meminta revisi. Order hanya dapat `selesai` jika memiliki minimal satu milestone dan semuanya `disetujui`.
+- **Review**: satu ulasan per order, rating 1–5, hanya klien pemilik order `selesai` yang dapat mengakses dan mengelola ulasan; search komentar dan filter rating tersedia.
+- OpenAPI memuat 29 operasi API dan smoke test mencakup kelima fitur CRUDS serta aturan otorisasi/status. Jalankan `npm test`.
+
+> Tahap berikutnya: Pemeriksaan dan dokumentasi (Tahap 9).
