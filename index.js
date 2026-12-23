@@ -3,6 +3,9 @@ const connectDatabase = require("./config/db");
 
 const app = express();
 
+const cors = require("cors");
+app.use(cors({ origin: process.env.FRONTEND_URL }));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
