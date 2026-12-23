@@ -6,6 +6,15 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Status publik tanpa koneksi database.
+app.get("/", (req, res) => {
+    res.status(200).json({
+        status: "ok",
+        message: "Ngulik API aktif.",
+        docs: "/api-docs"
+    });
+});
+
 // Dokumentasi dapat diakses tanpa login dan tanpa koneksi database.
 app.use(require("./docs/swagger"));
 

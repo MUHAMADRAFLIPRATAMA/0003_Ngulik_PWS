@@ -23,21 +23,25 @@ function userResponse(user) {
 }
 
 async function register(req, res) {
-    const { nama, email, password, role } = req.body;
+    const { nama, email, password, role } = req.body || {};
 
     if (!nama || !email || !password || !role) {
         throw new ApiError(400, "Nama, email, password, dan role wajib diisi.");
     }
 
-    if (!EMAIL_REGEX.test(email)) {
+    if (typeof nama !== "string" || !nama.trim()) {
+        throw new ApiError(400, "Nama wajib diisi.");
+    }
+
+    if (typeof email !== "string" || !EMAIL_REGEX.test(email.trim())) {
         throw new ApiError(400, "Format email tidak valid.");
     }
 
-    if (String(password).length < 8) {
+    if (typeof password !== "string" || password.length < 8) {
         throw new ApiError(400, "Password minimal 8 karakter.");
     }
 
-    if (!ROLES.includes(role)) {
+    if (typeof role !== "string" || !ROLES.includes(role)) {
         throw new ApiError(400, "Role harus berupa 'klien' atau 'penyedia'.");
     }
 
@@ -67,9 +71,9 @@ async function register(req, res) {
 }
 
 async function login(req, res) {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
-    if (!email || !password) {
+    if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
         throw new ApiError(400, "Email dan password wajib diisi.");
     }
 
