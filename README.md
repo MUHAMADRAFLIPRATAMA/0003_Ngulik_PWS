@@ -5,7 +5,7 @@ REST API marketplace jasa IT yang dikerjakan oleh mahasiswa, dibangun untuk tuga
 ## Tech Stack
 
 - **Backend**: Node.js, Express 5, Sequelize 6, PostgreSQL
-- **Autentikasi**: JWT (access token + refresh token rotation)
+- **Autentikasi**: JWT access token + refresh token rotation
 - **Password**: bcrypt
 - **Dokumentasi**: Swagger UI / OpenAPI 3.0.3
 - **Deployment**: Vercel + Supabase PostgreSQL
@@ -57,9 +57,18 @@ index.js, .sequelizerc, .env.example, .gitignore, vercel.json, README.md
 
 - Model `User` (nama, email unik, password, role `klien`/`penyedia`) dengan `toJSON` yang menghapus password agar hash tidak pernah muncul di response.
 - `POST /api/register`: validasi input (field wajib, format email, password minimal 8 karakter, whitelist role), hash password dengan bcrypt, email duplikat → `409`.
-- `POST /api/login`: verifikasi bcrypt, access token JWT berisi `id` dan `role` dari database (bukan dari body), pesan error sama untuk email salah maupun password salah.
+- `POST /api/login`: verifikasi bcrypt dan mengembalikan access token serta refresh token.
 - `middleware/errorHandler.js`: error handler terpusat — error operasional (`ApiError`) menghasilkan status code yang tepat, error 500 tidak membocorkan `err.message` mentah, constraint unik → `409`.
-- OpenAPI diperbarui untuk `GET /`, `/register`, dan `/login`.
-- `tests/swagger.test.js`: smoke test dengan database initializer dan model yang dimock; menguji root, dokumentasi, register sukses/gagal, login sukses/gagal, JWT, dan larangan password muncul di response. Jalankan dengan `npm test`.
+- OpenAPI memuat endpoint autentikasi dan smoke test menggunakan database mock.
 
-> Tahap berikutnya: Refresh token, logout, dan middleware role.
+### Tahap 3 — Refresh token dan role ✅
+
+- Model `RefreshToken` menyimpan `user_id`, SHA-256 `hash`, dan `expires_at`; token acak hanya diberikan ke client, sedangkan hash tidak pernah dikembalikan.
+- `POST /api/login` mengembalikan `accessToken` dan `refreshToken`.
+- `POST /api/refresh` memvalidasi masa berlaku, menghapus token lama, dan menerbitkan pasangan token baru dalam transaction. Token lama yang dipakai ulang mendapat `401`.
+- `POST /api/logout` menghapus hash refresh token; logout bersifat idempotent.
+- `authMiddleware` memverifikasi access token, sedangkan `roleMiddleware("klien")` atau `roleMiddleware("penyedia")` membatasi akses berdasarkan role dari token.
+- OpenAPI memuat `/refresh` dan `/logout`; operasi `GET /` tetap menggunakan override `servers` ke `/` agar tidak memanggil `/api/`.
+- Smoke test mencakup login, rotasi, replay token lama, token kedaluwarsa, logout, JWT, dan role middleware. Jalankan dengan `npm test`.
+
+> Tahap berikutnya: CRUDS Service.

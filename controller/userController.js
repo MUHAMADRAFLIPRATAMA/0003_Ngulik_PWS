@@ -1,12 +1,15 @@
+const crypto = require("crypto");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const db = require("../models");
 const { ApiError } = require("../middleware/errorHandler");
 
 const User = db.User;
+const RefreshToken = db.RefreshToken;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ROLES = ["klien", "penyedia"];
+const DEFAULT_REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function normalizeEmail(email) {
     return String(email).trim().toLowerCase();
@@ -20,6 +23,60 @@ function userResponse(user) {
         email: user.email,
         role: user.role
     };
+}
+
+function hashRefreshToken(token) {
+    return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+function refreshTokenExpiresAt() {
+    const value = process.env.JWT_REFRESH_EXPIRES || "7d";
+    const match = /^(\d+)([smhd])$/.exec(value);
+    const units = {
+        s: 1000,
+        m: 60 * 1000,
+        h: 60 * 60 * 1000,
+        d: 24 * 60 * 60 * 1000
+    };
+    const ttl = match
+        ? Number(match[1]) * units[match[2]]
+        : DEFAULT_REFRESH_TTL_MS;
+
+    return new Date(Date.now() + ttl);
+}
+
+function signAccessToken(user) {
+    return jwt.sign(
+        { id: user.id, role: user.role },
+        process.env.JWT_SECRET,
+        { expiresIn: process.env.JWT_EXPIRES || "15m" }
+    );
+}
+
+// Token refresh yang dikirim ke client adalah token acak; hanya hash-nya disimpan.
+async function createAuthTokens(user, transaction) {
+    const refreshToken = crypto.randomBytes(48).toString("base64url");
+
+    await RefreshToken.create({
+        user_id: user.id,
+        hash: hashRefreshToken(refreshToken),
+        expires_at: refreshTokenExpiresAt()
+    }, { transaction });
+
+    return {
+        accessToken: signAccessToken(user),
+        refreshToken
+    };
+}
+
+function readRefreshToken(body) {
+    const { refreshToken } = body || {};
+
+    if (typeof refreshToken !== "string" || !refreshToken) {
+        throw new ApiError(400, "Refresh token wajib diisi.");
+    }
+
+    return refreshToken;
 }
 
 async function register(req, res) {
@@ -93,21 +150,72 @@ async function login(req, res) {
         throw new ApiError(401, "Email atau password salah.");
     }
 
-    // Identitas dan role diambil dari database, bukan dari body request.
-    const token = jwt.sign(
-        { id: user.id, role: user.role },
-        process.env.JWT_SECRET,
-        { expiresIn: process.env.JWT_EXPIRES || "15m" }
-    );
+    const tokens = await createAuthTokens(user);
 
     return res.status(200).json({
         message: "Login berhasil.",
-        token,
+        ...tokens,
         user: userResponse(user)
+    });
+}
+
+async function refresh(req, res) {
+    const refreshToken = readRefreshToken(req.body);
+    const hash = hashRefreshToken(refreshToken);
+
+    // Rotasi dilakukan dalam transaction agar token lama tidak bisa dipakai dua kali.
+    const result = await db.sequelize.transaction(async (transaction) => {
+        const storedToken = await RefreshToken.findOne({
+            where: { hash },
+            transaction,
+            lock: transaction.LOCK.UPDATE
+        });
+
+        if (!storedToken) {
+            throw new ApiError(401, "Refresh token tidak valid atau telah kedaluwarsa.");
+        }
+
+        const expiresAt = new Date(storedToken.expires_at).getTime();
+
+        if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+            throw new ApiError(401, "Refresh token tidak valid atau telah kedaluwarsa.");
+        }
+
+        const user = await User.findByPk(storedToken.user_id, { transaction });
+
+        if (!user) {
+            throw new ApiError(401, "Refresh token tidak valid atau telah kedaluwarsa.");
+        }
+
+        await storedToken.destroy({ transaction });
+        const tokens = await createAuthTokens(user, transaction);
+
+        return { tokens, user };
+    });
+
+    return res.status(200).json({
+        message: "Token berhasil diperbarui.",
+        ...result.tokens,
+        user: userResponse(result.user)
+    });
+}
+
+async function logout(req, res) {
+    const refreshToken = readRefreshToken(req.body);
+
+    // Logout idempotent: token yang sudah tidak ada tetap menghasilkan logout berhasil.
+    await RefreshToken.destroy({
+        where: { hash: hashRefreshToken(refreshToken) }
+    });
+
+    return res.status(200).json({
+        message: "Logout berhasil."
     });
 }
 
 module.exports = {
     register,
-    login
+    login,
+    refresh,
+    logout
 };

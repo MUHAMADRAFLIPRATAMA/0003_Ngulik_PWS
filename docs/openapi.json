@@ -91,6 +91,18 @@
         },
         "required": ["email", "password"]
       },
+      "RefreshRequest": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Refresh token yang diterima saat login atau refresh.",
+            "example": "refresh-token-acak-anda",
+            "writeOnly": true
+          }
+        },
+        "required": ["refreshToken"]
+      },
       "User": {
         "type": "object",
         "properties": {
@@ -121,10 +133,15 @@
             "type": "string",
             "example": "Login berhasil."
           },
-          "token": {
+          "accessToken": {
             "type": "string",
             "description": "Access token JWT, dimasukkan pada tombol Authorize (tanpa awalan 'Bearer ').",
             "example": "eyJhbGciOiJIUzI1NiIs..."
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Refresh token acak untuk rotasi melalui /refresh atau pencabutan melalui /logout.",
+            "example": "refresh-token-acak-anda"
           },
           "user": {
             "$ref": "#/components/schemas/User"
@@ -267,6 +284,94 @@
           },
           "401": {
             "description": "Email atau password salah",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/refresh": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Rotasi refresh token",
+        "description": "Memvalidasi refresh token, menghapus token lama, dan menerbitkan access token serta refresh token baru.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token berhasil diperbarui",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Refresh token kosong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refresh token tidak valid, sudah dirotasi, atau kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/logout": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Logout dan cabut refresh token",
+        "description": "Menghapus hash refresh token dari database. Logout bersifat idempotent.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Logout berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Refresh token kosong",
             "content": {
               "application/json": {
                 "schema": {

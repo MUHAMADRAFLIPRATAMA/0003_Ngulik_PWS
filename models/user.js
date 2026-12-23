@@ -41,5 +41,13 @@ module.exports = (sequelize, DataTypes) => {
         return values;
     };
 
+    User.associate = (models) => {
+        User.hasMany(models.RefreshToken, {
+            foreignKey: "user_id",
+            as: "refreshTokens",
+            onDelete: "CASCADE"
+        });
+    };
+
     return User;
 };
